@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -32,6 +33,7 @@ export default function ProfileScreen() {
   const { user, preferences, hasCompletedOnboarding, logout } = useAuth();
   const { ready: amapReady, error: amapError } = useAmap();
   const { activeRide, pending, isSyncing, syncPending } = useRecorder();
+  const isWebPreview = Platform.OS === "web";
 
   const myPending = useMemo(
     () => pending.filter((ride) => ride.userId === user?.id),
@@ -179,12 +181,18 @@ export default function ProfileScreen() {
               </View>
               <View style={styles.statusText}>
                 <Text style={styles.statusTitle}>
-                  {amapReady ? "高德地图与定位已启用" : "尚未启用地图与定位"}
+                  {isWebPreview
+                    ? "Web 预览模式"
+                    : amapReady
+                      ? "高德地图与定位已启用"
+                      : "尚未启用地图与定位"}
                 </Text>
                 <Text style={styles.statusSubtitle}>
-                  {amapReady
-                    ? "路线地图、定位和导航功能可用"
-                    : (amapError ?? "启用后才能记录 GPS 轨迹和使用路线导航")}
+                  {isWebPreview
+                    ? "地图为轨迹示意图，定位使用浏览器 Geolocation；原生构建使用高德地图。"
+                    : amapReady
+                      ? "路线地图、定位和导航功能可用"
+                      : (amapError ?? "启用后才能记录 GPS 轨迹和使用路线导航")}
                 </Text>
               </View>
               {!amapReady ? (
@@ -266,7 +274,7 @@ export default function ProfileScreen() {
           </Card>
         </View>
         <Text style={styles.attribution}>
-          路线数据 © OpenStreetMap contributors（ODbL）· 海拔：SRTM · 地图与导航：高德地图
+          路线数据 © OpenStreetMap contributors（ODbL）· 海拔：SRTM · 地图与导航：高德地图（Web 预览除外）
         </Text>
       </ScrollView>
     </Screen>

@@ -5,6 +5,7 @@ import {
   formatDistanceMeters,
   formatDuration,
   RIDE_TYPE_META,
+  toMatchPercent,
   type RecommendedRouteDTO,
   type RouteSummaryDTO,
 } from "@ridee/shared";
@@ -78,7 +79,9 @@ export function RouteCard({
             距起点 {formatDistanceMeters(route.distanceToStartM)}
           </Text>
           {route.matchScore !== undefined ? (
-            <Text style={styles.matchText}>匹配度 {Math.round(route.matchScore)}</Text>
+            <Text style={styles.matchText}>
+              匹配度 {toMatchPercent(route.matchScore)}%
+            </Text>
           ) : null}
         </View>
       ) : null}

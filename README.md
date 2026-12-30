@@ -98,7 +98,36 @@ demo@ridee.app / ridee1234
 
 > `db:seed` 每次都会重置演示账号密码。生产环境不要运行 seed。
 
-### 3. App
+### 3. 浏览器预览（不需要高德 Key）
+
+如果只是想先看界面、登录/偏好/路线/记录流程，可以走 Web 预览：
+
+```bash
+# 终端 1
+npm run dev:api
+
+# 终端 2
+npm run dev:web
+```
+
+然后打开 `http://localhost:8081`，用演示账号 `demo@ridee.app / ridee1234` 登录。
+
+Web 预览是浏览器回退实现，不是最终原生体验：
+
+- 地图用 Canvas 绘制路线/轨迹示意图，不调用高德地图
+- 定位使用浏览器 Geolocation（需要授权；建议用 `localhost`）
+- 高德导航按钮在 Web 预览中隐藏
+- 图表、登录、偏好、推荐、记录、历史等业务逻辑与原生基本一致
+
+![Web 预览：首页](docs/screenshots/web-home.png)
+
+![Web 预览：路线详情](docs/screenshots/web-route.png)
+
+> 以上截图是 Web 预览，路线图由 Canvas 绘制；原生 App 中会替换为高德地图。
+
+要看真实高德地图、原生定位和导航，继续下面的 development build。
+
+### 4. App
 
 ```bash
 cd apps/mobile
@@ -140,7 +169,7 @@ npx expo start --dev-client
 
 本地开发使用的是 HTTP API；iOS 的 ATS 本地 HTTP 例外会在 `app.config.ts` 中按需开启。上线前请改为 HTTPS 并移除例外。
 
-### 4. 高德地图 Key
+### 5. 高德地图 Key
 
 1. 在高德开放平台创建应用；
 2. 创建 Android Key：
@@ -214,10 +243,13 @@ node scripts/generate-routes.mjs
 
 ```bash
 npm run typecheck       # api / mobile / shared
-npm test                # shared 20 个单测 + api 3 个集成测试
+npm test                # shared 21 个单测 + api 3 个集成测试
 npm run build:api       # 生产构建，并实际启动过 node dist/index.js
 cd apps/mobile && npx expo export --platform android
+cd apps/mobile && npx expo export --platform web
 ```
+
+Web 预览也已用 headless Chrome 实际验证了登录、基于位置和偏好的推荐、路线详情和 Canvas 轨迹图。
 
 **没有验证的部分**：由于当前机器没有 Xcode、Android SDK 和高德 Key，原生开发构建、真机地图渲染、定位、导航和后台记录没有在设备上跑过。这些需要在配置好 Key 的开发构建上做一次 smoke test。
 

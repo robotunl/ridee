@@ -65,3 +65,6 @@ coverage/
 
 # Local npm cache
 .npm-cache/
+
+# Expo web export output
+dist-export/

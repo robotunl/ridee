@@ -4,6 +4,7 @@ import {
   getTerrainCategory,
   recommendRoutes,
   scoreRoute,
+  toMatchPercent,
   type RouteCandidate,
 } from "../recommendation";
 
@@ -68,6 +69,16 @@ describe("scoreRoute", () => {
     expect(scoreRoute(baseRoute, null, 30_000)).toBe(
       scoreRoute(baseRoute, null, 60_000),
     );
+  });
+});
+
+describe("match percentage", () => {
+  it("normalizes the internal score to 0-100", () => {
+    expect(toMatchPercent(0)).toBe(0);
+    expect(toMatchPercent(118)).toBe(100);
+    expect(toMatchPercent(300)).toBe(100);
+    expect(toMatchPercent(60)).toBeGreaterThan(0);
+    expect(toMatchPercent(60)).toBeLessThan(100);
   });
 });
 

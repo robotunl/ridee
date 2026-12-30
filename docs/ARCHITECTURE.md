@@ -141,6 +141,7 @@ idle
 ## 地图与导航
 
 - `MapView` / `Polyline` / `Marker` 来自 `expo-gaode-map-navigation`
+- Web 构建使用 `amap.web.ts` 和 `MapPolyline.web.tsx` 回退：浏览器 Geolocation + Canvas 轨迹示意图，便于无 Key 时预览 UI
 - 路线详情把 `path` 转成 GCJ 坐标绘制
 - 路线导航调用 `openOfficialNaviPage`：
   - `officialNaviType: "RIDE"`

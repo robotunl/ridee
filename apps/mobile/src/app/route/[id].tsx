@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -312,15 +313,17 @@ function RouteDetailContent() {
           style={styles.footerButton}
           size="lg"
         />
-        <Button
-          title="高德导航"
-          icon="navigate-outline"
-          variant="secondary"
-          onPress={() => void handleNavigate()}
-          loading={navigating}
-          style={styles.footerButton}
-          size="lg"
-        />
+        {Platform.OS !== "web" ? (
+          <Button
+            title="高德导航"
+            icon="navigate-outline"
+            variant="secondary"
+            onPress={() => void handleNavigate()}
+            loading={navigating}
+            style={styles.footerButton}
+            size="lg"
+          />
+        ) : null}
       </View>
     </Screen>
   );

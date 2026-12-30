@@ -18,7 +18,8 @@
     "db:migrate": "npm run db:migrate --workspace @ridee/api",
     "db:seed": "npm run db:seed --workspace @ridee/api",
     "db:postgis": "npm run db:postgis --workspace @ridee/api",
-    "db:setup": "npm run db:migrate && npm run db:seed"
+    "db:setup": "npm run db:migrate && npm run db:seed",
+    "dev:web": "npm run web --workspace @ridee/mobile"
   },
   "engines": {
     "node": "^20.19.4 || ^22.13.0 || >=24.3.0"

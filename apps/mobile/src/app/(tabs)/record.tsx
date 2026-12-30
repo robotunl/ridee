@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -281,7 +282,7 @@ export default function RecordScreen() {
             />
           </View>
 
-          {activeRide.mode === "route" && activeRide.routeId ? (
+          {Platform.OS !== "web" && activeRide.mode === "route" && activeRide.routeId ? (
             <Button
               title="打开高德导航"
               icon="navigate-outline"

@@ -39,6 +39,8 @@ export const AMAP_WEB_KEY = process.env.EXPO_PUBLIC_AMAP_WEB_KEY?.trim() ?? "";
 export const AMAP_PRIVACY_VERSION = "2026-12-30";
 
 export function isAmapConfigured(): boolean {
+  // The web preview uses a browser-geolocation/canvas shim, not the native SDK.
+  if (Platform.OS === "web") return true;
   if (Platform.OS === "ios") return Boolean(AMAP_IOS_KEY);
   if (Platform.OS === "android") return Boolean(AMAP_ANDROID_KEY);
   return Boolean(AMAP_ANDROID_KEY || AMAP_IOS_KEY);

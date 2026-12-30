@@ -40,6 +40,24 @@ export const RECOMMENDATION_WEIGHTS = {
   maxStartDistanceM: 30_000,
 } as const;
 
+export const RECOMMENDATION_MAX_SCORE =
+  RECOMMENDATION_WEIGHTS.closeness +
+  RECOMMENDATION_WEIGHTS.rideType +
+  RECOMMENDATION_WEIGHTS.routeLength +
+  RECOMMENDATION_WEIGHTS.terrain +
+  RECOMMENDATION_WEIGHTS.scenery +
+  RECOMMENDATION_WEIGHTS.popularity +
+  RECOMMENDATION_WEIGHTS.rating;
+
+/** Convert the internal weighted score to a 0-100 display percentage. */
+export function toMatchPercent(score: number): number {
+  if (!Number.isFinite(score) || score <= 0) return 0;
+  return Math.max(
+    0,
+    Math.min(100, Math.round((score / RECOMMENDATION_MAX_SCORE) * 100)),
+  );
+}
+
 export function getRouteLengthCategory(distanceM: number): RouteLength {
   if (distanceM < 10_000) return "short";
   if (distanceM <= 30_000) return "medium";

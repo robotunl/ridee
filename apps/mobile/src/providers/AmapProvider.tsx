@@ -35,8 +35,11 @@ const EXPO_GO_MESSAGE =
 
 export function AmapProvider({ children }: { children: ReactNode }) {
   const configured = isAmapConfigured();
-  const platformSupported = Platform.OS === "ios" || Platform.OS === "android";
-  const isExpoGo = Constants.executionEnvironment === "storeClient";
+  const platformSupported =
+    Platform.OS === "ios" || Platform.OS === "android" || Platform.OS === "web";
+  const isExpoGo =
+    Platform.OS !== "web" &&
+    Constants.executionEnvironment === "storeClient";
 
   const [ready, setReady] = useState(false);
   const [initializing, setInitializing] = useState(false);

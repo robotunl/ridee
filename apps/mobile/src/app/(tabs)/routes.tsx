@@ -181,7 +181,7 @@ export default function RoutesScreen() {
         )}
 
         <Text style={styles.attribution}>
-          路线与海拔数据：© OpenStreetMap contributors（ODbL）· SRTM · 地图：高德地图
+          路线与海拔数据：© OpenStreetMap contributors（ODbL）· SRTM · 地图：高德地图（Web 预览为示意图）
         </Text>
       </ScrollView>
     </Screen>
