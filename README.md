@@ -1,186 +1,288 @@
 # Ridee
 
-一个面向骑行爱好者的移动端骑行导航与记录应用，采用深色模式为主的简洁设计风格。核心功能是**智能位置感知路线推荐**——根据用户当前位置自动匹配附近的优质骑行路线，并提供导航和骑行记录功能。
+> 面向骑行爱好者的路线推荐、导航与骑行记录应用。
 
-## 预览地址
+这个仓库的 `refactor/expo-mvp` 分支把 2026-03 由 Wegent 生成的 Web 原型重建为一个可运行的原生 MVP：
 
-http://cycling-navigator-preview.shixi.wegent.intra.weibo.com/
+**Expo React Native + 高德地图 + Express/tRPC + PostgreSQL（可启用 PostGIS）**
+
+---
+
+## 现在能做什么
+
+- 邮箱 + 密码注册/登录：scrypt 密码哈希、数据库会话、Bearer Token、受保护 API
+- 4 步骑行偏好：骑行类型 / 距离 / 路况 / 风景
+- 基于当前位置 + 偏好的路线推荐；PostGIS 可用时走 `ST_DWithin`，否则自动回退到 Haversine
+- 6 条北京示例路线：原生高德地图、海拔剖面、标签、距离 / 用时 / 爬升 / 评分
+- 高德官方骑行路线规划与导航页
+- GPS 骑行记录：实时速度、用时、距离、爬升、消耗；支持暂停/继续
+- 本地优先：骑行记录先写入本机，结束后自动上传；离线时保留待同步
+- 骑行历史与详情：分段轨迹、海拔剖面、统计
+- 个人中心：偏好、地图/定位状态、待同步记录、退出登录
+- 共享地理 / 记录 / 推荐算法、单元测试和 API 集成测试
+
+> 高德原生 SDK 无法在 Expo Go 中运行，必须使用 development build / EAS Build。
+
+---
 
 ## 技术栈
 
-- **前端**: React 19 + Vite + TailwindCSS + tRPC Client
-- **后端**: Express + tRPC Server
-- **数据库**: MySQL + Drizzle ORM
+| 层 | 选择 |
+| --- | --- |
+| 客户端 | Expo SDK 57、React Native 0.86、Expo Router |
+| 地图/定位/导航 | `expo-gaode-map-navigation`（高德原生 SDK） |
+| 客户端状态 | TanStack Query + `@trpc/tanstack-react-query` |
+| API | Express 5 + tRPC v11 |
+| 数据库 | PostgreSQL + Drizzle ORM；PostGIS 可选增强 |
+| 认证 | scrypt + 数据库会话 Token |
+| 共享包 | TypeScript + Zod + Vitest |
 
-## 核心功能
+## 目录
 
-### 1. 用户偏好设置（首次注册）
-- **泡泡UI风格偏好选择**：新用户注册后进入偏好设置页面
-- 可选择的偏好维度：
-  - 骑行类型：休闲骑/训练骑/风景骑/城市探索
-  - 路线长度：短距离(5-10km)/中距离(10-30km)/长距离(30km+)
-  - 路况偏好：平坦道路/有挑战性爬坡/混合地形
-  - 风景偏好：城市景观/自然风光/人文景点
-- 偏好可随时在设置中修改，影响路线推荐算法
+```text
+apps/
+  api/                 # Express + tRPC + Drizzle + seed + migrations
+  mobile/              # Expo React Native 客户端
+packages/
+  shared/              # 地理、坐标转换、记录统计、推荐、Zod schema
+docs/                  # 重构审计与架构说明
+scripts/               # 路线数据生成脚本
+docker-compose.yml     # PostGIS 开发数据库
+eas.json               # EAS development / preview / production profiles
+```
 
-### 2. 智能路线推荐
-- **基于GPS位置的自动匹配**：打开应用即获取当前位置
-- 显示附近3-5条推荐路线，按匹配度排序
-- 每条路线展示：名称、距离、预计用时、难度、风景评分、爬升高度
-- 路线详情页：路线图预览、海拔剖面图、途经点、用户评分
+## 快速开始
 
-### 3. 路线导航模式
-- 选择路线后进入导航界面
-- 实时语音/视觉导航指引
-- 偏离路线提醒和重新规划
-- 支持暂停/继续导航
+### 1. 环境
 
-### 4. 骑行记录功能
-- **自动记录触发**：进入路线道路后开始记录（或手动开始）
-- 记录数据：
-  - 实时速度、平均速度、最大速度
-  - 骑行距离、用时
-  - 轨迹地图（GPS路径）
-  - 爬升高度/海拔变化
-  - 消耗卡路里估算
-- 骑行中界面：大字显示当前速度、骑行时间、已骑距离
-- 支持随时结束记录
+- Node.js：`^20.19.4 || ^22.13.0 || >=24.3.0`（推荐 Node 24，仓库带 `.nvmrc`）
+  - Node 23 不是 Expo/Metro 的受支持版本，会出现 engine 警告。
+- PostgreSQL 14+（PostGIS 可选）
+- iOS：Xcode + CocoaPods；Android：Android Studio + Android SDK
+- 高德开放平台账号（Android / iOS 各一个 Key）
+- 一台可以运行开发构建的设备或模拟器
 
-### 5. 挑战模式
-- 预设挑战路线（如"征服妙峰山"、"环三环挑战"）
-- 挑战目标：完成时间、完成次数
-- 挑战完成徽章/成就
+安装依赖：
 
-### 6. 组队骑行
-- 创建骑行房间/加入他人房间
-- 实时位置共享（同队成员可见）
-- 队伍聊天功能
-- 集体导航（统一路线）
-
-### 7. 基础分享功能
-- 骑行完成后生成数据卡片
-- 分享内容：轨迹地图、骑行数据、路线信息
-- 支持保存图片/分享到社交平台
-
-## 数据库 Schema
-
-### 用户相关
-- `users` - 用户基础信息
-- `user_preferences` - 用户偏好设置
-
-### 路线相关
-- `routes` - 骑行路线信息
-
-### 骑行记录
-- `ride_records` - 骑行记录数据
-
-### 挑战系统
-- `challenges` - 挑战任务
-- `user_challenges` - 用户挑战进度
-
-### 组队骑行
-- `ride_rooms` - 骑行房间
-- `room_members` - 房间成员
-
-## API 端点
-
-### 用户
-- `users.list` - 获取所有用户
-- `users.get` - 获取单个用户
-- `users.create` - 创建用户
-
-### 偏好设置
-- `preferences.get` - 获取用户偏好
-- `preferences.save` - 保存用户偏好
-
-### 路线
-- `routes.list` - 获取所有路线
-- `routes.get` - 获取单个路线
-- `routes.getNearby` - 获取附近路线
-- `routes.recommend` - 智能推荐路线
-
-### 骑行记录
-- `rideRecords.list` - 获取用户骑行记录
-- `rideRecords.start` - 开始骑行记录
-- `rideRecords.update` - 更新骑行记录
-- `rideRecords.end` - 结束骑行记录
-
-### 挑战
-- `challenges.list` - 获取所有挑战
-- `challenges.getUserChallenges` - 获取用户挑战进度
-
-### 组队
-- `rideRooms.list` - 获取房间列表
-- `rideRooms.create` - 创建房间
-- `rideRooms.join` - 加入房间
-
-## 北京预设路线
-
-1. **三环环线** - 约48km，城市景观，平坦
-2. **二环护城河** - 约33km，历史文化，平坦
-3. **奥林匹克森林公园环线** - 约10km，自然风光，平坦
-4. **长安街东西贯穿** - 约15km，城市地标，平坦
-5. **妙峰山爬坡** - 约20km，山地挑战，高难度
-6. **首钢园-永定河** - 约25km，工业风+河景，中等难度
-
-## 本地开发
-
-### 环境要求
-- Node.js 18+
-- MySQL
-
-### 安装依赖
 ```bash
 npm install
 ```
 
-### 环境变量
-创建 `.env` 文件：
+### 2. 数据库和 API
+
+```bash
+createdb ridee
+createdb ridee_test
+
+cp apps/api/.env.example apps/api/.env
+# 编辑 apps/api/.env，设置 DATABASE_URL / TEST_DATABASE_URL
+```
+
+```bash
+npm run db:migrate
+npm run db:seed
+npm run dev:api
+```
+
+API 默认监听 `http://localhost:4000`：
+
+```bash
+curl http://localhost:4000/health
+```
+
+`db:seed` 会创建 6 条北京路线和演示账号：
+
+```text
+demo@ridee.app / ridee1234
+```
+
+> `db:seed` 每次都会重置演示账号密码。生产环境不要运行 seed。
+
+### 3. App
+
+```bash
+cd apps/mobile
+cp .env.example .env
+# 填入 EXPO_PUBLIC_AMAP_ANDROID_KEY / EXPO_PUBLIC_AMAP_IOS_KEY
+# 可选：EXPO_PUBLIC_API_URL
+```
+
+改完原生配置需重新生成原生工程：
+
+```bash
+npx expo prebuild --clean
+npx expo run:ios       # 需要 Xcode
+# 或
+npx expo run:android   # 需要 Android SDK
+```
+
+也可以使用 EAS development build：
+
+```bash
+npx eas-cli build --profile development --platform android
+```
+
+安装开发客户端后：
+
+```bash
+npx expo start --dev-client
+```
+
+**不要在 Expo Go 里运行**：`expo-gaode-map-navigation` 依赖原生模块，Expo Go 不包含。
+
+### API 地址
+
+如果不设置 `EXPO_PUBLIC_API_URL`，App 会从 Expo dev server 的 `hostUri` 推导主机，并访问 `http://<host>:4000`。真机调试时：
+
+- 手机和电脑需要在同一局域网；
+- API 监听 `0.0.0.0`；
+- 如果你使用隧道、远程 API 或端口转发，显式设置 `EXPO_PUBLIC_API_URL`。
+
+本地开发使用的是 HTTP API；iOS 的 ATS 本地 HTTP 例外会在 `app.config.ts` 中按需开启。上线前请改为 HTTPS 并移除例外。
+
+### 4. 高德地图 Key
+
+1. 在高德开放平台创建应用；
+2. 创建 Android Key：
+   - 包名：`com.ridee.app`
+   - SHA1：开发构建使用 debug keystore 的 SHA1；EAS 构建使用对应签名证书
+3. 创建 iOS Key：
+   - Bundle ID：`com.ridee.app`
+4. 将 Key 写入 `apps/mobile/.env`：
+
 ```env
-DATABASE_URL=mysql://root:root@10.217.11.213:23306/cycling_navigator
-APP_PORT=8912
-VITE_APP_ID=cycling-navigator
-VITE_BASE_PATH=/shixi/cycling-navigator
+EXPO_PUBLIC_AMAP_ANDROID_KEY=...
+EXPO_PUBLIC_AMAP_IOS_KEY=...
 ```
 
-### 启动开发服务器
+5. 重新执行 `npx expo prebuild --clean` 并构建。
+
+Key 缺失时 App 不会崩溃，会显示「未配置高德地图 Key」并提示重新构建；地图、定位和导航不可用。首次启用前 App 会显示隐私确认页。
+
+---
+
+## PostgreSQL / PostGIS
+
+本地开发默认只需要 PostgreSQL。查询代码会自动检测：
+
+- 安装了 PostGIS 且存在 `routes.start_point` 列 → 使用 GiST 索引 + `ST_DWithin`
+- 只安装了 PostGIS → 使用 `ST_MakePoint` + `ST_DWithin` 表达式
+- 没安装 PostGIS → 使用共享的 Haversine 回退
+
+启用 PostGIS（需要数据库已安装该扩展）：
+
 ```bash
-npm run dev
+npm run db:postgis
 ```
 
-### 访问
-http://10.36.26.10:8912
-
-## 构建
+也可以直接用 Docker（带 PostGIS）：
 
 ```bash
-npm run build
+docker compose up -d db
+# 然后设置：
+# DATABASE_URL=postgres://ridee:ridee@localhost:5433/ridee
+# TEST_DATABASE_URL=postgres://ridee:ridee@localhost:5433/ridee_test
 ```
 
-## 项目结构
+说明：本次重构的本地环境无法通过 Homebrew 安装 PostGIS（Intel macOS + 无 Xcode 的构建限制），因此本地验证走的是 Haversine 回退路径；PostGIS 迁移和查询代码已经实现，但需要在带 PostGIS 的数据库上再验证一次。Docker Compose 就是为这条路径准备的。
 
-```
-cycling-navigator/
-├── client/              # 前端代码
-│   ├── src/
-│   │   ├── components/  # UI组件
-│   │   ├── contexts/    # React上下文
-│   │   ├── pages/       # 页面组件
-│   │   ├── const.ts     # 常量定义
-│   │   └── App.tsx      # 应用入口
-├── server/              # 后端代码
-│   ├── routers.ts       # tRPC路由
-│   ├── db.ts            # 数据库操作
-│   └── _core/           # 核心服务
-├── drizzle/             # 数据库Schema
-│   └── schema.ts
-└── dist/                # 构建输出
+---
+
+## 路线数据
+
+`apps/api/src/db/seed-routes.json` 包含 6 条北京示例路线，来自：
+
+- OSM 骑行路线规划（OSRM bike profile）
+- SRTM 海拔
+- WGS-84 → GCJ-02 坐标转换（高德坐标系）
+
+重新生成：
+
+```bash
+node scripts/generate-routes.mjs
 ```
 
-## UI设计特点
+路线数据是示例，不保证道路通行性、施工封闭或骑行准入。上线前请替换为你自己审核过的路线，或接入高德 Web 服务路线规划。
 
-- **深色主题**：深色背景 + 青色/橙色高对比度强调色
-- **简洁风格**：大字体、清晰的信息层级、减少视觉干扰
-- **骑行中界面**：核心数据突出显示，支持单手操作
-- **泡泡UI**：偏好选择采用可点击的圆形标签/卡片
-- **移动端优先**：响应式设计，适配各种手机屏幕
+数据归属：**© OpenStreetMap contributors（ODbL）**、**SRTM**；地图和导航由高德地图提供。
+
+---
+
+## 验证
+
+本次重构已经在本地验证：
+
+```bash
+npm run typecheck       # api / mobile / shared
+npm test                # shared 20 个单测 + api 3 个集成测试
+npm run build:api       # 生产构建，并实际启动过 node dist/index.js
+cd apps/mobile && npx expo export --platform android
+```
+
+**没有验证的部分**：由于当前机器没有 Xcode、Android SDK 和高德 Key，原生开发构建、真机地图渲染、定位、导航和后台记录没有在设备上跑过。这些需要在配置好 Key 的开发构建上做一次 smoke test。
+
+---
+
+## API 一览
+
+| 路由 | 说明 |
+| --- | --- |
+| `auth.register` / `auth.login` / `auth.logout` / `auth.me` | 注册、登录、退出、当前用户 |
+| `preferences.get` / `preferences.save` | 骑行偏好 |
+| `routes.list` / `routes.get` | 路线列表 / 详情 |
+| `routes.recommend` | 基于位置和偏好的推荐 |
+| `rides.save` / `rides.list` / `rides.get` | 骑行记录（`rides.save` 按 `userId + clientId` 幂等 upsert） |
+
+所有业务接口都是 `protectedProcedure`，用户只能读写自己的数据。`/health` 是公开的。
+
+---
+
+## 当前边界 / 下一步
+
+当前 MVP 暂未实现：
+
+- 手机号验证码 / 微信登录（现在只有邮箱+密码）
+- 邮箱验证、找回密码、登录限流
+- 挑战 / 徽章
+- 组队骑行、房间、实时位置共享和聊天
+- 应用内自绘 turn-by-turn 导航（当前调用高德官方骑行导航页）
+- 离线地图、完整后台 GPS 保活
+- 社交动态 / 排行榜 / 分享卡片
+
+建议下一步按优先级：
+
+1. 在真机上验证高德地图、定位、导航、后台记录
+2. 给 auth 加限流、邮箱验证和密码重置
+3. 用 PostGIS Docker 跑一次 `db:postgis` + `routes.recommend`
+4. 记录上传改为分片/压缩（当前一次上传 JSON 轨迹）
+5. 用真实审核过的路线数据替换示例数据
+6. 再做挑战 / 组队 / 分享
+
+---
+
+## 旧原型与重构说明
+
+旧版本是 2026-03 由 Wegent 生成的 Web 原型，保存在 Git 历史与 tag `legacy-prototype`。主要问题：
+
+- 页面数据基本写死在前端常量里，后端 tRPC 几乎没接入
+- 登录逻辑点击后实际会把 tRPC hook 当普通函数调用，最终回退到一个 mock 用户
+- 所有接口都是 `publicProcedure`，`userId` 由客户端随意传入
+- 地图只是占位文字，没有路线几何、没有实时导航
+- 骑行记录只存在内存，刷新即丢，且统计逻辑有状态闭包 bug
+- 没有 seed、没有测试、TypeScript 有 4 个错误
+
+详细审计见 [docs/REFACTOR_AUDIT.md](docs/REFACTOR_AUDIT.md)，架构说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+
+## 安全说明
+
+- 密码使用 scrypt 加盐哈希；会话 Token 随机生成，数据库只保存 SHA-256 哈希
+- tRPC 业务接口均为 `protectedProcedure`；骑行记录查询校验归属
+- 房间密码等旧模型未迁移；MVP 没有挑战/组队模块
+- 尚未实现登录限流、邮箱验证、密码重置、HTTPS 强制
+- 开发期 iOS 的本地 HTTP ATS 例外仅在未配置 HTTPS API URL 时启用
+
+生产部署前请补齐上述安全项，并不要使用演示账号。
+
+## License
+
+MIT。见 [LICENSE](LICENSE)。
